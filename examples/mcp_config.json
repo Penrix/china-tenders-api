@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "china-tenders": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@apify/actors-mcp-server",
+        "--actors",
+        "penryrix/china-tenders-monitor"
+      ],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}

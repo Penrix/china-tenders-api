@@ -1,0 +1,110 @@
+# China Government Tenders API & MCP Server (CCGP Bilingual JSON)
+
+Access official **Chinese Central & Provincial Government Procurement Tenders** (`ccgp.gov.cn`) as clean **bilingual English + Chinese JSON** — with parsed **CNY & USD budgets**, **English-translated titles, agencies & industry sectors**, **34 provinces**, and **bid deadlines** — without managing Chinese residential proxies or fighting overseas `HTTP 403` blocks.
+
+> **Live Hosted API & MCP Endpoint (Pay-Per-Event, `$0` monthly commitment):**  
+> **https://apify.com/penryrix/china-tenders-monitor**
+
+---
+
+## Why This Exists
+
+If you try to query `http://www.ccgp.gov.cn` from AWS, GCP, Azure, or European/US cloud servers, CCGP returns **`HTTP 403 Forbidden`** (or anti-bot blocks on `search.ccgp.gov.cn`). On top of geo-blocking, raw notices are Chinese-only unstructured HTML tables using mixed units (`万元`, `亿元`, `元`).
+
+**`penryrix/china-tenders-monitor`** solves this cleanly:
+- **Zero Overseas 403 Geo-Blocks**: Continuously refreshed rolling snapshot across all 8 CCGP channels (`central` & `provincial` × `open_tender`, `award`, `transaction`, `correction`).
+- **Bilingual English + Chinese**: Every record includes `titleEn`, `agencyEn`, and `sectorEn` alongside the original Chinese text — search directly using English keywords (`"medical"`, `"hospital"`, `"MRI"`, `"solar"`, `"battery"`, `"server"`, `"AI"`).
+- **Normalized Budgets (`CNY` & `~USD`)**: Converts `￥256.28万元` → `budgetCny: 2562800.0`, `budgetUsdEst: 353489.66`.
+- **Zero-PII Statutory Compliance**: Strictly parses publicly mandated procurement disclosures and omits personal contact names and phone numbers.
+- **Pay-Per-Event**: `$5.00 → $3.50 / 1,000` normalized tenders (no `$49+/mo` SaaS subscription lock-in).
+
+---
+
+## Quick Start
+
+### 1. Python (`apify-client`)
+See [`examples/python_query.py`](examples/python_query.py):
+
+```bash
+pip install apify-client
+export APIFY_TOKEN="your_apify_api_token"
+python examples/python_query.py
+```
+
+### 2. Claude Desktop / Cursor / Windsurf MCP Server
+Drop [`examples/mcp_config.json`](examples/mcp_config.json) into your MCP client config so your AI agent can query live Chinese government procurement tenders directly:
+
+```json
+{
+  "mcpServers": {
+    "china-tenders": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@apify/actors-mcp-server",
+        "--actors",
+        "penryrix/china-tenders-monitor"
+      ],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### 3. cURL (Synchronous Run → JSON Items)
+```bash
+curl -X POST "https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "scopes": ["central", "provincial"],
+    "noticeTypes": ["open_tender", "award"],
+    "keywords": ["hospital", "medical"],
+    "minBudgetCny": 500000,
+    "maxNotices": 25
+  }'
+```
+
+### 4. n8n / Make Automation
+Use a standard **HTTP Request** node pointing to `https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-sync-get-dataset-items` with your `APIFY_TOKEN` and JSON filter payload to pipe daily high-value Chinese tenders directly into Slack, Notion, HubSpot, or Google Sheets.
+
+---
+
+## Sample Output (Live Bilingual JSON)
+
+See [`examples/sample_output.json`](examples/sample_output.json):
+
+```json
+{
+  "tenderId": "t20261222_27922187",
+  "scope": "provincial",
+  "noticeType": "award",
+  "titleEn": "Fourth Affiliated Hospital of Zhejiang University School of Medicine 2027 Operating Room Consumables Procurement - Award Announcement",
+  "title": "浙江求是招标代理有限公司关于浙江大学医学院附属第四医院2027年度手术室辅料用品采购中标结果公告",
+  "sectorEn": "Healthcare & Medical",
+  "agencyEn": "Fourth Affiliated Hospital of Zhejiang University School of Medicine",
+  "agency": "浙江大学医学院附属第四医院",
+  "province": "浙江",
+  "provinceEn": "Zhejiang",
+  "budgetCny": 629845.0,
+  "budgetUsdEst": 86875.17,
+  "publishedAt": "2026-12-22 11:10",
+  "sourceUrl": "http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261222_27922187.htm"
+}
+```
+
+---
+
+## Global Procurement & B2B Intelligence Suite
+
+All endpoints share clean flat JSON schemas and Pay-Per-Event pricing on Apify Store:
+- **China Government Tenders (CCGP Bilingual):** https://apify.com/penryrix/china-tenders-monitor
+- **European Union Public Tenders (TED Europa v3):** https://apify.com/penryrix/eu-ted-tenders-monitor
+- **US Federal Contracts & Grants (USASpending + Grants.gov):** https://apify.com/penryrix/us-federal-contracts-grants-monitor
+- **US SEC Form D Startup Funding (EDGAR XML):** https://apify.com/penryrix/sec-form-d-funding-monitor
+- **Prediction Markets Cross-Arb (Polymarket + Kalshi):** https://apify.com/penryrix/prediction-markets-cross-arb
+
+## License
+
+MIT (examples & integration templates). Public statutory procurement notices sourced from CCGP (`ccgp.gov.cn`) with personal contact fields excluded.
