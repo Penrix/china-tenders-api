@@ -31,9 +31,16 @@ export APIFY_TOKEN="your_apify_api_token"
 python examples/python_query.py
 ```
 
-### 2. Claude Desktop / Cursor / Windsurf MCP Server
-Drop [`examples/mcp_config.json`](examples/mcp_config.json) into your MCP client config so your AI agent can query live Chinese government procurement tenders directly:
+### 2. Claude Desktop / Cursor / Windsurf MCP Server (Verified Live)
+Tested end-to-end via Apify's official MCP server (`initialize` → `tools/list` → `tools/call` exposing `penryrix--china-tenders-monitor`):
 
+**Option A — Remote Streamable HTTP MCP URL (Zero local install):**
+```text
+https://mcp.apify.com/?actors=penryrix/china-tenders-monitor
+```
+*(Authenticate with header `Authorization: Bearer YOUR_APIFY_TOKEN`.)*
+
+**Option B — Local Stdio Config (`examples/mcp_config.json`):**
 ```json
 {
   "mcpServers": {
@@ -53,7 +60,9 @@ Drop [`examples/mcp_config.json`](examples/mcp_config.json) into your MCP client
 }
 ```
 
-### 3. cURL (Synchronous Run → JSON Items)
+### 3. Stateless Daily Incremental Monitor (`sinceHours` & `watermark`)
+Schedule this Actor daily on Apify Schedules (or n8n/cron) with `"sinceHours": 24` to receive **only newly added tenders** without duplicate alerts or shared-state conflicts across parallel teams. Every run writes `SUMMARY.watermark` (ISO-8601 UTC) so exact cursor chaining (`"since": "<previous_watermark>"`) works cleanly even on quiet windows (`0` items, `0` errors):
+
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
@@ -62,7 +71,8 @@ curl -X POST "https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-s
     "noticeTypes": ["open_tender", "award"],
     "keywords": ["hospital", "medical"],
     "minBudgetCny": 500000,
-    "maxNotices": 25
+    "sinceHours": 24,
+    "maxNotices": 50
   }'
 ```
 
