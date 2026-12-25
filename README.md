@@ -2,8 +2,11 @@
 
 Access official **Chinese Central & Provincial Government Procurement Tenders** (`ccgp.gov.cn`) as clean **bilingual English + Chinese JSON** — with parsed **CNY & USD budgets**, **English-translated titles, agencies & industry sectors**, **34 provinces**, and **bid deadlines** — without managing Chinese residential proxies or fighting overseas `HTTP 403` blocks.
 
-> **Live Hosted API & MCP Endpoint (Pay-Per-Event, `$0` monthly commitment):**  
-> **https://apify.com/penryrix/china-tenders-monitor**
+> **Live Hosted API & Remote MCP Server (Pay-Per-Event, `$0` monthly commitment):**  
+> - **Apify Store:** **https://apify.com/penryrix/china-tenders-monitor**  
+> - **Official MCP Registry ID:** `io.github.Penrix/china-tenders-monitor` | **Docs & Badge:** **https://penrix.github.io/china-tenders-monitor/**
+
+Built for **China macro / alternative-data & OSINT researchers** (quantifying real Chinese state, university & hospital capex across **AI compute clusters, semiconductors, medical equipment, and grid storage**), **multinational distributor BD teams**, and **n8n / Claude / Cursor MCP builders**.
 
 ---
 
@@ -76,8 +79,8 @@ curl -X POST "https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-s
   }'
 ```
 
-### 4. n8n / Make Automation
-Use a standard **HTTP Request** node pointing to `https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-sync-get-dataset-items` with your `APIFY_TOKEN` and JSON filter payload to pipe daily high-value Chinese tenders directly into Slack, Notion, HubSpot, or Google Sheets.
+### 4. n8n / Make Automation (`examples/n8n_daily_china_tenders_slack.json`)
+Import the ready-to-use workflow [`examples/n8n_daily_china_tenders_slack.json`](examples/n8n_daily_china_tenders_slack.json) into n8n (set `APIFY_TOKEN` and `SLACK_WEBHOOK_URL`) to pipe daily ¥1M+ Chinese AI, hospital, and energy tenders directly into Slack, Notion, HubSpot, or Google Sheets. See [`docs/architecture-bilingual-ccgp-api.md`](docs/architecture-bilingual-ccgp-api.md) for stateless watermark chaining details.
 
 ---
 

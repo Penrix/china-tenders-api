@@ -1,0 +1,60 @@
+{
+  "name": "Daily China AI & Hospital Government Tender Alerts (CCGP Bilingual)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "cron-trigger",
+      "name": "Daily 08:00 UTC Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/penryrix~china-tenders-monitor/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer {{$env.APIFY_TOKEN}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"scopes\": [\"central\", \"provincial\"],\n  \"noticeTypes\": [\"open_tender\", \"award\"],\n  \"keywords\": [\"AI\", \"computing\", \"hospital\", \"MRI\", \"semiconductor\", \"solar\"],\n  \"minBudgetCny\": 1000000,\n  \"sinceHours\": 26,\n  \"maxNotices\": 40\n}"
+      },
+      "id": "apify-ccgp-fetch",
+      "name": "Fetch Bilingual CCGP Tenders (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SLACK_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"*[{{$json.sectorEn}}] {{$json.provinceEn}} — ~${{$json.budgetUsdEst}} USD*\\n{{$json.titleEn}}\\nAgency: {{$json.agencyEn}} | Published: {{$json.publishedAt}}\\n<{{$json.sourceUrl}}|Official CCGP Notice>\"\n}"
+      },
+      "id": "slack-notify",
+      "name": "Post High-Budget Tender to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Daily 08:00 UTC Trigger": {
+      "main": [[{ "node": "Fetch Bilingual CCGP Tenders (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Fetch Bilingual CCGP Tenders (Apify)": {
+      "main": [[{ "node": "Post High-Budget Tender to Slack", "type": "main", "index": 0 }]]
+    }
+  }
+}
